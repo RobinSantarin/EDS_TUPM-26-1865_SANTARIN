@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Research Dashboard · IND-04{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">IND-04 · PROCESS OUTLIER DETECTION</p>
+        <h1>Semiconductor Process Analytics Dashboard</h1>
+        <p>UCI SECOM · 19 July–31 August 2008 period filter · CC BY 4.0</p>
+    </div>
+    <form method="post" action="{{ url_for('run_analysis') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button primary" type="submit">Run Analysis</button>
+    </form>
+</section>
+
+{% if results %}
+{% set c = results.cleaning %}
+{% set s1 = results.analysis.statistics.Sensor_162 %}
+{% set s2 = results.analysis.statistics.Sensor_163 %}
+<section class="summary-grid">
+    <article><span>Filtered observations</span><strong>{{ c.final_rows }}</strong></article>
+    <article><span>Duplicates removed</span><strong>{{ c.duplicates_removed }}</strong></article>
+    <article><span>Sensor 162 IQR flags</span><strong>{{ s1.outliers.flagged_count }}</strong></article>
+    <article><span>Sensor 163 IQR flags</span><strong>{{ s2.outliers.flagged_count }}</strong></article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel">
+        <h2>Dataset and subset</h2>
+        <dl class="info-list">
+            <div><dt>Source</dt><dd>UCI SECOM</dd></div>
+            <div><dt>Original rows</dt><dd>{{ results.original_rows }}</dd></div>
+            <div><dt>Retained before cleaning</dt><dd>{{ results.retained_before_cleaning }}</dd></div>
+            <div><dt>Final rows</dt><dd>{{ c.final_rows }}</dd></div>
+            <div><dt>Comparison groups</dt><dd>Pass (-1), Fail (+1)</dd></div>
+            <div><dt>Unit status</dt><dd>Source provides no physical units</dd></div>
+        </dl>
+    </article>
+    <article class="panel">
+        <h2>Engineering interpretation</h2>
+        <p>Sensor_162 has a sample mean of <strong>{{ "%.4f"|format(s1.mean) }}</strong> and median of <strong>{{ "%.4f"|format(s1.median) }}</strong>. Sensor_163 has a sample mean of <strong>{{ "%.4f"|format(s2.mean) }}</strong> and median of <strong>{{ "%.4f"|format(s2.median) }}</strong>.</p>
+        <p>The IQR flags identify unusual observations only; they do not establish defects or equipment failures.</p>
+    </article>
+    <article class="panel">
+        <h2>Correlation</h2>
+        <div class="metric">{{ "%.4f"|format(results.analysis.correlation) }}</div>
+        <p>{{ results.analysis.correlation_method }} correlation between Sensor_162 and Sensor_163. This measures association, not causation.</p>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>Descriptive and distribution statistics</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Variable</th><th>Count</th><th>Mean</th><th>Median</th><th>Std. dev.</th><th>Variance</th><th>Skewness</th><th>Range</th><th>IQR</th></tr></thead>
+            <tbody>
+            {% for name in ["Sensor_162", "Sensor_163"] %}
+            {% set stat = results.analysis.statistics[name] %}
+            <tr><td>{{ name }}</td><td>{{ stat.count }}</td><td>{{ "%.4f"|format(stat.mean) }}</td><td>{{ "%.4f"|format(stat.median) }}</td><td>{{ "%.4f"|format(stat.std_sample) }}</td><td>{{ "%.4f"|format(stat.variance_sample) }}</td><td>{{ "%.4f"|format(stat.skewness) }}</td><td>{{ "%.4f"|format(stat.range) }}</td><td>{{ "%.4f"|format(stat.iqr) }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Pass/Fail group comparison</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Group</th><th>Variable</th><th>Count</th><th>Mean</th><th>Median</th><th>Std. dev.</th><th>Variance</th><th>IQR flags</th></tr></thead>
+            <tbody>
+            {% for group in ["Pass", "Fail"] %}
+                {% for variable in ["Sensor_162", "Sensor_163"] %}
+                {% set g = results.analysis.groups[group][variable] %}
+                <tr><td>{{ group }}</td><td>{{ variable }}</td><td>{{ g.count }}</td><td>{% if g.mean is not none %}{{ "%.4f"|format(g.mean) }}{% else %}N/A{% endif %}</td><td>{% if g.median is not none %}{{ "%.4f"|format(g.median) }}{% else %}N/A{% endif %}</td><td>{% if g.std_sample is not none %}{{ "%.4f"|format(g.std_sample) }}{% else %}N/A{% endif %}</td><td>{% if g.variance_sample is not none %}{{ "%.4f"|format(g.variance_sample) }}{% else %}N/A{% endif %}</td><td>{{ g.outlier_count }}</td></tr>
+                {% endfor %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="visual-grid">
+    <figure class="panel"><img src="{{ url_for('static_output', filename='static_01_sensor162_boxplot.png') }}" alt="Sensor 162 boxplot"><figcaption>Figure 1. Sensor_162 pass/fail boxplot.</figcaption></figure>
+    <figure class="panel"><img src="{{ url_for('static_output', filename='static_02_correlation_heatmap.png') }}" alt="Correlation heatmap"><figcaption>Figure 2. Pearson correlation heatmap.</figcaption></figure>
+    <figure class="panel"><img src="{{ url_for('static_output', filename='static_03_sensor163_histogram.png') }}" alt="Sensor 163 histogram"><figcaption>Figure 3. Sensor_163 pass/fail distributions.</figcaption></figure>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel animation-panel">
+        <h2>Animation 1 · Chronological reveal</h2>
+        <iframe src="{{ url_for('animation_output', filename='animation_01_chronological_windows.html') }}" title="Chronological Sensor 163 animation"></iframe>
+        <p>Frame variable: test timestamp. Green points indicate Pass; red points indicate Fail. The y-scale remains fixed.</p>
+    </article>
+    <article class="panel animation-panel">
+        <h2>Animation 2 · Group progression</h2>
+        <iframe src="{{ url_for('animation_output', filename='animation_02_group_progression.html') }}" title="Pass and fail group animation"></iframe>
+        <p>Frame variable: quality group label. It compares accumulated Pass/Fail observations; labels are not chronological frames.</p>
+    </article>
+</section>
+{% else %}
+<section class="panel">
+    <h2>Analysis not generated</h2>
+    <p>Select <strong>Run Analysis</strong> to execute the pipeline and generate protected outputs.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Signed Out · IND-04{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card signout-card">
+        <div class="logout-check" aria-hidden="true">✓</div>
+        <p class="eyebrow">SESSION CLOSED</p>
+        <h1>Sign Out Complete</h1>
+        <p>Your authenticated session has ended. Protected research pages require sign-in again.</p>
+        <a class="button primary" href="{{ url_for('login') }}">Return to Sign In</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{
+  "original_missing": {
+    "Sensor_162": 1,
+    "Sensor_163": 1
+  },
+  "duplicates_removed": 0,
+  "invalid_values": {
+    "Sensor_162": 0,
+    "Sensor_163": 0
+  },
+  "missing_imputed": {
+    "Sensor_162": 1,
+    "Sensor_163": 1
+  },
+  "final_rows": 618
+}

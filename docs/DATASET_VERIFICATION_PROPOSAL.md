@@ -1,0 +1,27 @@
+# IND-04 Dataset Verification Proposal
+
+- **Topic ID:** IND-04
+- **Student:** Robin B. Santarin / TUPM-26-1865
+- **Proposed title:** Statistical Outlier Detection and Comparative Analysis of Industrial Semiconductor Process Data Using Python-Based Analytics
+- **Dataset:** SECOM
+- **Provider:** Michael McCann and Adrian Johnston, UCI Machine Learning Repository
+- **Original URL:** https://archive.ics.uci.edu/dataset/179/secom
+- **Citation/DOI:** McCann, M. and Johnston, A. (2008), DOI 10.24432/C54305
+- **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
+- **Description:** 1,567 semiconductor production entities with 590 sensor columns, pass/fail quality labels, and test timestamps.
+- **Actual columns:** Sensor_001 through Sensor_590, `quality` (-1 pass, +1 fail), `timestamp`.
+- **Required numerical columns:** Sensor_162 and Sensor_163 are two suitable high-variance measured process variables for the first implementation.
+- **Units:** Not provided by the UCI SECOM documentation or local source files. The dashboard and paper must label values as "reported sensor units" and must not invent engineering units.
+- **Observation count:** 1,567 original observations; 1,564 observations have valid timestamps.
+- **Missing-value assessment:** SECOM contains missing values in both sensor columns and across the 590-variable matrix.
+- **Proposed unique filter:** Retain test records with `timestamp >= 2008-07-19 11:55:00` and `timestamp <= 2008-08-31 23:59:59`, inclusive. This is a date-period filter, not row renaming or reordering.
+- **Executed filter results:** 618 observations; 553 Pass records and 65 Fail records.
+- **Comparison groups:** `Pass (-1)` and `Fail (+1)` from the source quality label.
+- **Research question:** How do statistically extreme observations and variability differ between pass and fail groups for selected semiconductor process sensor measurements during the first monitoring period?
+- **Static graph 1:** Boxplots of Sensor_162 and Sensor_163 by pass/fail label.
+- **Static graph 2:** Correlation heatmap for the two selected sensor variables.
+- **Static graph 3:** Histogram or grouped histogram of the selected sensor distributions.
+- **Animation 1:** Chronological cumulative observation reveal, preserving the fixed sensor scale and highlighting IQR-flagged observations.
+- **Animation 2:** Pass/fail group progression using cumulative observations and fixed common scales.
+- **Pending approval:** Column-unit documentation and instructor approval of the period filter as the unique subset.
+- **Integrity boundaries:** Statistical IQR flags are not manufacturing defects or confirmed equipment failures.

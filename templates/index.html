@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}IND-04 · Engineering Data Analytics{% endblock %}
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">IND-04 · INDUSTRIAL PROCESS &amp; WASTE</p>
+        <h1>Statistical Outlier Detection in Semiconductor Process Data</h1>
+        <p>Explore measurable process variation, IQR-flagged observations, quality-group comparisons, and reproducible engineering analytics through a protected Flask application.</p>
+        <div class="actions">
+            <a class="button primary" href="{{ url_for('login') }}">Sign In</a>
+            <a class="button secondary" href="{{ url_for('register') }}">Create Account</a>
+        </div>
+    </div>
+    <div class="hero-panel">
+        <span>STUDY PROFILE</span>
+        <dl>
+            <div><dt>Student</dt><dd>Robin B. Santarin</dd></div>
+            <div><dt>Student ID</dt><dd>TUPM-26-1865</dd></div>
+            <div><dt>Dataset</dt><dd>UCI SECOM</dd></div>
+            <div><dt>License</dt><dd>CC BY 4.0</dd></div>
+        </dl>
+    </div>
+</section>
+<section class="feature-grid">
+    <article><span>01</span><h2>Protected Analysis</h2><p>Account-authenticated access to the research dashboard and exports.</p></article>
+    <article><span>02</span><h2>Traceable Pipeline</h2><p>Date filtering, cleaning, missing-value treatment, and IQR screening.</p></article>
+    <article><span>03</span><h2>Evidence-Based Results</h2><p>Three static graphs, two animated views, and clearly labeled limitations.</p></article>
+</section>
+{% endblock %}

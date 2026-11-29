@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign Up · IND-04{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card">
+        <p class="eyebrow">NEW ACCOUNT</p>
+        <h1>Create Account</h1>
+        <form method="post" class="auth-form" novalidate>
+            {{ form.hidden_tag() }}
+            {{ form.email.label }}
+            {{ form.email(placeholder="student@tup.edu.ph") }}
+            {{ form.password.label }}
+            {{ form.password(placeholder="At least 8 characters") }}
+            {{ form.confirm_password.label }}
+            {{ form.confirm_password(placeholder="Repeat password") }}
+            {{ form.submit(class="button primary") }}
+        </form>
+        {% for field, errors in form.errors.items() %}
+            {% for error in errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        {% endfor %}
+        <p>Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+    </div>
+</section>
+{% endblock %}

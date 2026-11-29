@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Not Available · IND-04{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card">
+        <p class="eyebrow">REQUEST STATUS</p>
+        <h1>{{ message or "Page not found" }}</h1>
+        <a class="button primary" href="{{ url_for('home') }}">Return Home</a>
+    </div>
+</section>
+{% endblock %}

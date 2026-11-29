@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Methodology · IND-04{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">SYSTEM &amp; DATA METHODS</p><h1>Methodology</h1></div>
+</section>
+<section class="dashboard-grid">
+    <article class="panel">
+        <h2>Dataset provenance</h2>
+        <p>The UCI SECOM dataset contains 1,567 semiconductor manufacturing observations and 590 numerical sensor columns. It was contributed by Michael McCann and Adrian Johnston and is licensed under CC BY 4.0.</p>
+        <p><strong>Source:</strong> <a href="https://archive.ics.uci.edu/dataset/179/secom">UCI SECOM dataset</a></p>
+    </article>
+    <article class="panel">
+        <h2>Variables and units</h2>
+        <p>The selected variables are Sensor_162 and Sensor_163. The source documentation does not provide physical units or descriptive names for these sensor columns, so the application labels their values as reported sensor values and does not invent units.</p>
+    </article>
+    <article class="panel">
+        <h2>Unique filter</h2>
+        <p>The pipeline retains observations from 19 July 2008 through 31 August 2008. This period filter is meaningful and reproducible; row renaming or reordering is not used as a filter.</p>
+    </article>
+    <article class="panel">
+        <h2>Cleaning decisions</h2>
+        <p>Numeric conversions are recorded, infinite values are converted to missing, genuine duplicates are removed, and missing selected-sensor values are replaced with that column's median. The original data is retained in <code>data/raw</code>.</p>
+    </article>
+    <article class="panel">
+        <h2>Statistical methods</h2>
+        <p>Descriptive statistics use NumPy sample standard deviation and variance (<code>ddof=1</code>). Skewness uses Pandas sample skewness. IQR bounds use Q1 − 1.5×IQR and Q3 + 1.5×IQR. The correlation is Pearson and measures only association.</p>
+    </article>
+    <article class="panel">
+        <h2>Limitations</h2>
+        <p>A statistical IQR flag is not proof of a manufacturing defect or failure. Quality labels are observed data labels, not independent evidence of a confirmed fault. Sensor units and equipment identifiers are unavailable in the source documentation.</p>
+    </article>
+</section>
+<section class="panel">
+    <h2>Application architecture</h2>
+    <ol class="pipeline-list">
+        <li><strong>Load:</strong> verify sensor and label files.</li>
+        <li><strong>Standardize:</strong> coerce numbers and timestamps.</li>
+        <li><strong>Filter:</strong> retain the documented date period.</li>
+        <li><strong>Clean:</strong> remove duplicates and median-impute missing sensor values.</li>
+        <li><strong>Analyze:</strong> compute descriptive, IQR, correlation, and group results.</li>
+        <li><strong>Visualize:</strong> generate static graphs and Plotly animations.</li>
+        <li><strong>Present:</strong> render protected views.</li>
+        <li><strong>Export:</strong> save cleaned data, JSON tables, plots, and HTML animations.</li>
+    </ol>
+</section>
+{% endblock %}

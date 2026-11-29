@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Data and Analysis · IND-04{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">DATA PIPELINE</p><h1>Dataset and Analysis View</h1></div>
+    <form method="post" action="{{ url_for('run_analysis') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Refresh Results</button></form>
+</section>
+{% if results %}
+<section class="dashboard-grid">
+    <article class="panel">
+        <h2>Filter logic</h2>
+        <p><code>timestamp >= 2008-07-19 11:55:00</code></p>
+        <p><code>timestamp <= 2008-08-31 23:59:59</code></p>
+        <p>Applied before cleaning. Original: {{ results.original_rows }}; retained: {{ results.retained_before_cleaning }}; final: {{ results.cleaning.final_rows }}.</p>
+    </article>
+    <article class="panel">
+        <h2>Cleaning summary</h2>
+        <dl class="info-list">
+            <div><dt>Duplicates removed</dt><dd>{{ results.cleaning.duplicates_removed }}</dd></div>
+            <div><dt>Sensor_162 missing/imputed</dt><dd>{{ results.cleaning.original_missing.Sensor_162 }}</dd></div>
+            <div><dt>Sensor_163 missing/imputed</dt><dd>{{ results.cleaning.original_missing.Sensor_163 }}</dd></div>
+            <div><dt>Inf conversions</dt><dd>{{ results.cleaning.invalid_values }}</dd></div>
+            <div><dt>Conversion failures</dt><dd>{{ results.conversion_failures }}</dd></div>
+        </dl>
+    </article>
+</section>
+<section class="panel">
+    <h2>Cleaned data preview</h2>
+    <div class="table-wrap">
+        {% if cleaned_preview %}
+        <table><thead><tr>{% for key in cleaned_preview[0].keys() %}{% if key in ["timestamp","quality","quality_group","Sensor_162","Sensor_163","observation_id"] %}<th>{{ key }}</th>{% endif %}{% endfor %}</tr></thead>
+        <tbody>{% for row in cleaned_preview %}<tr>{% for key in row.keys() %}{% if key in ["timestamp","quality","quality_group","Sensor_162","Sensor_163","observation_id"] %}<td>{{ row[key] }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody></table>
+        {% else %}<p>No cleaned preview is available.</p>{% endif %}
+    </div>
+</section>
+<section class="panel">
+    <h2>IQR outlier assessment</h2>
+    {% for name in ["Sensor_162","Sensor_163"] %}
+    {% set out = results.analysis.statistics[name].outliers %}
+    <p><strong>{{ name }}:</strong> Q1 {{ "%.4f"|format(out.q1) }}; Q3 {{ "%.4f"|format(out.q3) }}; IQR {{ "%.4f"|format(out.iqr) }}; lower {{ "%.4f"|format(out.lower) }}; upper {{ "%.4f"|format(out.upper) }}; flagged {{ out.flagged_count }} ({{ "%.2f"|format(out.flagged_percentage) }}%).</p>
+    {% endfor %}
+</section>
+{% else %}
+<section class="panel"><h2>No analysis results</h2><p>Run the pipeline before viewing the data preview.</p></section>
+{% endif %}
+{% endblock %}
