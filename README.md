@@ -11,7 +11,7 @@ IND-04 Engineering Data Analytics Web Application
 
 Statistical Outlier Detection and Comparative Analysis of Industrial Semiconductor Process Data Using Python-Based Analytics
 
-The final IEEE-style research paper is `SANTARIN_TUPM-26-1865_IEEE_Paper.pdf`. It uses an 8-page two-column layout and presents only the verified SECOM period, cleaning decisions, calculations, tables, figures, and limitations.
+The final IEEE-style research paper is `SANTARIN_TUPM-26-1865_IEEE_Paper.pdf`. It uses a compact six-page, two-column layout and presents the verified SECOM period, cleaning decisions, calculations, tables, figures, and limitations.
 
 ## Dataset
 

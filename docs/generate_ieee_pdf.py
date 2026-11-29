@@ -9,6 +9,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
+    FrameBreak,
     Image,
     PageBreak,
     PageTemplate,
@@ -40,8 +41,8 @@ body = ParagraphStyle(
     "IEEEBody",
     parent=styles["BodyText"],
     fontName="Times-Roman",
-    fontSize=8.8,
-    leading=11,
+    fontSize=10,
+    leading=12,
     alignment=0,
     textColor=colors.black,
     spaceAfter=4,
@@ -49,8 +50,8 @@ body = ParagraphStyle(
 abstract_style = ParagraphStyle(
     "Abstract",
     parent=body,
-    fontSize=8.2,
-    leading=10,
+    fontSize=9.2,
+    leading=11,
     leftIndent=10,
     rightIndent=10,
 )
@@ -86,8 +87,8 @@ subsection_style = ParagraphStyle(
     "IEEESubsection",
     parent=body,
     fontName="Times-Italic",
-    fontSize=9.2,
-    leading=11,
+    fontSize=9.5,
+    leading=11.5,
     spaceBefore=5,
     spaceAfter=3,
 )
@@ -95,8 +96,8 @@ caption_style = ParagraphStyle(
     "Caption",
     parent=body,
     fontName="Times-Roman",
-    fontSize=7.7,
-    leading=9,
+    fontSize=8.2,
+    leading=9.5,
     alignment=0,
     leftIndent=4,
     rightIndent=4,
@@ -105,8 +106,8 @@ table_style = ParagraphStyle(
     "TableText",
     parent=body,
     fontName="Times-Roman",
-    fontSize=6.7,
-    leading=7.8,
+    fontSize=6.4,
+    leading=7.2,
 )
 table_header_style = ParagraphStyle(
     "TableHeader",
@@ -200,8 +201,6 @@ story.append(P(
     abstract_style,
 ))
 
-story.append(PageBreak())
-
 # I. Introduction
 story.append(heading("I. Introduction"))
 story.append(P(
@@ -229,6 +228,12 @@ story.append(P(
     "This study does not train a fault model and does not claim that Pass/Fail labels establish causation. "
     "No conclusion is inferred beyond the 618-record observed subset."
 ))
+story.append(P(
+    "The work is a retrospective analysis of an existing, labeled dataset rather than a controlled manufacturing experiment. "
+    "The period filter defines the analytical scope, while the two sensor columns provide a manageable descriptive comparison; "
+    "it does not imply that these are the most influential channels among all 590 measurements. "
+    "No sensor selection was validated against a physical process specification because the source documentation does not identify their engineering meaning."
+))
 
 # II. Literature review
 story.append(heading("II. Literature Review"))
@@ -250,9 +255,14 @@ story.append(P(
     "The literature therefore supports a simple reproducible pipeline: standardized numerical fields, documented missing-value treatment, IQR screening, and labeled visual interpretation "
     "rather than unsupported causal or predictive conclusions."
 ))
+story.append(P(
+    "An IQR screen is useful here because its calculation is transparent and does not require fitting a probability model. "
+    "It does not account for temporal dependence, interactions among sensors, operating regimes, or expected process limits. "
+    "A control chart or multivariate detector would require validated process context and assumptions not supplied with this subset. "
+    "The selected rule is therefore a baseline descriptive screen, not a substitute for an engineer-approved alarm system [2], [3]."
+))
 
 # III. System architecture
-story.append(PageBreak())
 story.append(heading("III. System Architecture"))
 story.append(subsection("A. Flask and Authentication Architecture"))
 story.append(P(
@@ -278,19 +288,39 @@ story.append(P(
 
 story.append(subsection("C. Mathematical Framework"))
 story.append(P(
-    "For a selected variable x containing n observations, the sample mean is <i>μ̂ = Σxᵢ/n</i>, "
-    "sample variance is <i>s² = Σ(xᵢ−x̄)²/(n−1)</i>, and sample standard deviation is <i>s = √s²</i>. "
+    "For a selected variable x containing n observations, the sample mean is <i>x_bar = sum(x_i)/n</i>, "
+    "sample variance is <i>s^2 = sum((x_i - x_bar)^2)/(n - 1)</i>, and sample standard deviation is <i>s = sqrt(s^2)</i>. "
     "The NumPy <i>ddof=1</i> convention is used consistently."
 ))
 story.append(P(
     "The distribution description uses median, skewness, range, and interquartile range. "
     "Pandas’ skewness calculation is used for reported skewness. "
     "IQR bounds are Q1 − 1.5×IQR and Q3 + 1.5×IQR. "
-    "Pearson correlation is selected to measure linear association between the two numeric variables."
+    "Pearson correlation is selected to measure linear association between the two numeric variables. "
+    "For the full subset, each variable receives one pair of IQR limits; for Pass/Fail comparisons, limits are recomputed within each group. "
+    "Accordingly, group-level flag counts are not expected to sum to the full-subset flag count."
+))
+story.append(P(
+    "The sample variance divides the sum of squared deviations by n−1, and its square root is the sample standard deviation. "
+    "The range is the maximum minus the minimum; IQR is Q3−Q1. "
+    "The Pearson coefficient is calculated on paired sensor values and describes only linear association. "
+    "Because both variables are skewed and contain flagged extremes, the coefficient is interpreted alongside the distributions rather than as a complete description of dependence."
+))
+story.append(subsection("D. Analytical Scope and Assumptions"))
+story.append(P(
+    "Each retained row is treated as one source production observation, and each selected sensor column is analyzed as a numerical variable. "
+    "The source quality label is used only to partition observations into Pass and Fail groups. "
+    "The 618 observations constitute the available period-specific subset, not a random sample drawn by this study; sample definitions are used for variance and standard deviation to describe variability consistently. "
+    "No standardization to z-scores or unit conversion is applied because the physical meaning and units are unavailable."
+))
+story.append(P(
+    "The IQR screen is univariate: it evaluates each sensor separately and does not flag a joint pattern that may be unusual only when both values are considered together. "
+    "Quartiles are computed from the selected values, the lower and upper limits are Q1 − 1.5×IQR and Q3 + 1.5×IQR, and flags use strict comparisons outside those limits. "
+    "A value exactly on a bound is not flagged. "
+    "All observations, including flagged values, remain in the descriptive and correlation calculations."
 ))
 
 # IV. Pipeline
-story.append(PageBreak())
 story.append(heading("IV. Data Processing Pipeline"))
 story.append(subsection("A. Dataset Provenance"))
 story.append(P(
@@ -307,7 +337,7 @@ pipeline_table = [
     [P("Original observations", table_style), P(str(DATA["original_rows"]), table_style)],
     [P("Filter", table_style), P("Timestamp 2008-07-19 to 2008-08-31", table_style)],
     [P("Retained/cleaned", table_style), P(f"{DATA['retained_before_cleaning']} / {DATA['cleaning']['final_rows']}", table_style)],
-    [P("Quality groups", table_style), P("553 Pass; 65 Fail", table_style)],
+    [P("Quality groups", table_style), P(f"{pass162['count']} Pass; {fail162['count']} Fail", table_style)],
 ]
 pt = Table(pipeline_table, colWidths=[1.05 * inch, 2.12 * inch], repeatRows=1)
 pt.setStyle(TableStyle([
@@ -323,18 +353,32 @@ story.append(pt)
 story.append(subsection("B. Standardization and Filter"))
 story.append(P(
     f"The filter retained {DATA['retained_before_cleaning']} records before cleaning. "
-    "It is an exact timestamp interval, not a row rename or reorder. "
-    "Sensor_162, Sensor_163, and the quality label were converted to numeric fields with conversion-failure counts recorded."
+    f"It excluded {DATA['original_rows'] - DATA['retained_before_cleaning']} records outside the interval. "
+    f"The inclusive interval is {DATA['filter_start']} through {DATA['filter_end']}; it uses the source test timestamp rather than a row rename or reorder. "
+    "Sensor_162, Sensor_163, and the quality label were converted to numeric fields with conversion-failure counts recorded. "
+    "Pass is the source label −1 and Fail is +1; labels were not inferred from sensor values."
 ))
 story.append(subsection("C. Cleaning Decisions"))
 story.append(P(
     f"No genuine duplicate records were found in the period. "
     f"Sensor_162 and Sensor_163 each contained one missing value. "
-    "Missing values were replaced with the corresponding column median; no infinite values or numeric conversion failures were found."
+    "Each missing value was replaced by the median of its selected column after period filtering. "
+    f"No infinite values or numeric conversion failures were found, so all {DATA['retained_before_cleaning']} filtered records remain in the cleaned subset."
 ))
 story.append(P(
     "Median imputation preserves row count and is explicit, but it is not an engineering substitution for a confirmed missing sensor measurement. "
+    "The two imputed cells represent approximately 0.16% of the 1,236 selected-sensor cells. "
     "The original raw data remains in data/raw, and the cleaned subset is exported as secom_filtered_cleaned.csv."
+))
+story.append(P(
+    "The filtered table preserves the source observation sequence and the corresponding quality-label and timestamp alignment. "
+    "Quality labels are retained as categories for comparison, not transformed into sensor measurements. "
+    "No outlier is deleted during cleaning: IQR results are reported as flags so unusual values remain available for review and the descriptive calculations remain traceable."
+))
+story.append(P(
+    "Row accounting is therefore explicit: 1,567 source records enter the workflow; the inclusive timestamp filter retains 618 and excludes 949; duplicate removal excludes zero; and median imputation changes two selected cells without dropping records. "
+    "The final dataset remains 618 rows, comprising 553 Pass and 65 Fail labels. "
+    "This sequence separates temporal filtering from data-quality cleaning and prevents the retained count from being misreported as a post-cleaning reduction."
 ))
 story.append(subsection("D. Reproducibility"))
 story.append(P(
@@ -343,7 +387,6 @@ story.append(P(
 ))
 
 # V. Results
-story.append(PageBreak())
 story.append(heading("V. Results"))
 story.append(subsection("A. Descriptive and Distribution Statistics"))
 
@@ -357,11 +400,13 @@ descriptive = [
      P(f"{s163['median']:.2f}", table_style), P(f"{s163['std_sample']:.2f}", table_style),
      P(f"{s163['variance_sample']:.2f}", table_style), P(f"{s163['skewness']:.3f}", table_style), P(f"{s163['iqr']:.2f}", table_style)],
 ]
-dt = Table(descriptive, colWidths=[0.68 * inch, 0.30 * inch, 0.43 * inch, 0.43 * inch, 0.43 * inch, 0.60 * inch, 0.38 * inch, 0.43 * inch])
+dt = Table(descriptive, colWidths=[0.65 * inch, 0.25 * inch, 0.42 * inch, 0.42 * inch, 0.42 * inch, 0.58 * inch, 0.35 * inch, 0.42 * inch])
 dt.setStyle(TableStyle([
     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE7EC")),
     ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#7B8794")),
     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ("LEFTPADDING", (0, 0), (-1, -1), 1),
+    ("RIGHTPADDING", (0, 0), (-1, -1), 1),
     ("TOPPADDING", (0, 0), (-1, -1), 2),
     ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
 ]))
@@ -372,7 +417,8 @@ story.append(P(
     f"Sensor_162 is strongly right-skewed, with skewness {s162['skewness']:.3f}. "
     f"Its mean {s162['mean']:.2f} is above its median {s162['median']:.2f}, indicating that high-valued observations raise the mean. "
     f"Sensor_163 is also right-skewed (skewness {s163['skewness']:.3f}); its mean {s163['mean']:.2f} exceeds its median {s163['median']:.2f}. "
-    "Both patterns indicate concentration around lower values and a tail of larger observations."
+    f"Its larger range ({s163['range']:.2f}, compared with {s162['range']:.2f} for Sensor_162) and standard deviation show greater observed spread. "
+    "Both patterns indicate concentration around lower values and a tail of larger observations; the large means should therefore not be treated as typical values on their own."
 ))
 
 story.append(subsection("B. IQR Outlier Assessment"))
@@ -385,11 +431,23 @@ story.append(P(
     f"{s163['outliers']['flagged_count']} flags ({s163['outliers']['flagged_percentage']:.2f}%). "
     "These observations are unusual relative to the computed central spread; they are not confirmed process faults."
 ))
+story.append(P(
+    f"The flagged proportions differ by {s163['outliers']['flagged_percentage'] - s162['outliers']['flagged_percentage']:.2f} percentage points, "
+    f"with Sensor_163 showing approximately {s163['outliers']['flagged_percentage'] / s162['outliers']['flagged_percentage']:.2f} times the flagged share of Sensor_162. "
+    "This comparison is specific to the selected time window and the chosen univariate rule. "
+    "The method flags values outside either calculated bound, not only those above the upper limit."
+))
+story.append(P(
+    "The 1.5×IQR multiplier is a conventional exploratory threshold, not a threshold learned from process tolerances. "
+    "Changing the multiplier or applying a time-aware method could change the number of flags. "
+    "The reported percentages use all 618 observations for the corresponding sensor as the denominator, including the median-imputed value; "
+    "they should be read as screening proportions for this dataset subset rather than estimated production-defect rates."
+))
 
 story.append(subsection("C. Group Comparison"))
 group_table = [
     [P("Group", table_header_style), P("Variable", table_header_style), P("N", table_header_style), P("Mean", table_header_style),
-     P("Median", table_header_style), P("Std.", table_header_style), P("Flags", table_header_style)],
+     P("Median", table_header_style), P("Std.", table_header_style), P("Variance", table_header_style), P("Flags", table_header_style)],
 ]
 for group_name, g162, g163 in (
     ("Pass", pass162, pass163),
@@ -398,14 +456,17 @@ for group_name, g162, g163 in (
     for var_name, g in (("Sensor_162", g162), ("Sensor_163", g163)):
         group_table.append([
             P(group_name, table_style), P(var_name, table_style), P(str(g["count"]), table_style),
-            P(f"{g['mean']:.2f}", table_style), P(f"{g['median']:.2f}", table_style),
-            P(f"{g['std_sample']:.2f}", table_style), P(str(g["outlier_count"]), table_style),
+            P(f"{g['mean']:.1f}", table_style), P(f"{g['median']:.1f}", table_style),
+            P(f"{g['std_sample']:.1f}", table_style), P(f"{g['variance_sample']:.1e}".replace("e+0", "e").replace("e-0", "e-"), table_style),
+            P(str(g["outlier_count"]), table_style),
         ])
-gt = Table(group_table, colWidths=[0.55 * inch, 0.80 * inch, 0.30 * inch, 0.50 * inch, 0.50 * inch, 0.50 * inch, 0.42 * inch])
+gt = Table(group_table, colWidths=[0.40 * inch, 0.72 * inch, 0.25 * inch, 0.46 * inch, 0.43 * inch, 0.45 * inch, 0.50 * inch, 0.34 * inch])
 gt.setStyle(TableStyle([
     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE7EC")),
     ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#7B8794")),
     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ("LEFTPADDING", (0, 0), (-1, -1), 1),
+    ("RIGHTPADDING", (0, 0), (-1, -1), 1),
     ("TOPPADDING", (0, 0), (-1, -1), 2),
     ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
 ]))
@@ -413,14 +474,25 @@ story.append(P("TABLE III. Pass/Fail group comparison.", caption_style))
 story.append(gt)
 
 story.append(P(
-    "The Pass group contains 553 observations and the Fail group contains 65. "
-    "Sensor_162 mean values are 4253.40 for Pass and 3456.86 for Fail. "
-    "Sensor_163 mean values are 3274.01 for Pass and 3162.35 for Fail. "
-    "The unequal denominators and observed sample limits prevent broad process-fault conclusions."
+    f"The Pass group contains {pass162['count']} observations and the Fail group contains {fail162['count']}. "
+    f"Sensor_162 mean values are {pass162['mean']:.2f} for Pass and {fail162['mean']:.2f} for Fail. "
+    f"Sensor_163 mean values are {pass163['mean']:.2f} for Pass and {fail163['mean']:.2f} for Fail. "
+    f"For Sensor_163, the group medians are {pass163['median']:.2f} and {fail163['median']:.2f}, respectively, despite similar means; this is consistent with the strongly right-skewed distributions. "
+    "Group standard deviations and variances are also large relative to these mean differences. "
+    "The unequal denominators and observed sample limits prevent broad process-fault conclusions, and no significance test or causal interpretation is claimed."
+))
+story.append(P(
+    f"The sample-size imbalance is approximately {pass162['count'] / fail162['count']:.1f} to 1, so a visual difference between group summaries should not be read as a balanced experiment. "
+    "Within-group IQR flags are calculated from each label’s own quartiles and bounds; they describe unusual values relative to that group’s distribution. "
+    "They are not equivalent to applying the full-subset thresholds to each group, and neither count estimates a defect rate."
+))
+story.append(P(
+    f"For Sensor_162, the Pass-group mean exceeds the Fail-group mean by {pass162['mean'] - fail162['mean']:.2f}, while the two group medians are both {pass162['median']:.2f}. "
+    f"For Sensor_163, the Pass-group mean exceeds the Fail-group mean by {pass163['mean'] - fail163['mean']:.2f}, whereas the Fail-group median is higher by {fail163['median'] - pass163['median']:.2f}. "
+    "These contrasts illustrate why a mean alone does not capture the skewed distributions. "
+    "They are descriptive differences only: no uncertainty intervals or inferential tests were calculated, so statistical significance is not established."
 ))
 
-# Continue VI on next page
-story.append(PageBreak())
 story.append(heading("VI. Visualizations and Engineering Discussion"))
 
 story.append(subsection("A. Static Graphs"))
@@ -428,6 +500,12 @@ story.append(P(
     "Fig. 1 uses boxplots to compare Sensor_162 central tendency and spread across Pass and Fail labels. "
     "Fig. 2 presents a correlation matrix for the two selected numerical sensors. "
     "Fig. 3 compares grouped histograms for Sensor_163."
+))
+story.append(P(
+    "The boxplots place group medians and interquartile ranges on a common scale and show values beyond the whiskers as points. "
+    "The histogram shows that Sensor_163 observations cluster toward lower values while a long right tail extends across a much wider range. "
+    "The heatmap contains only the two selected sensors; its off-diagonal cells represent the same Pearson coefficient in both directions. "
+    "Axes use reported sensor values because physical units are not documented."
 ))
 story.append(Image(str(ROOT / "outputs" / "static" / "static_01_sensor162_boxplot.png"), width=3.35 * inch, height=1.95 * inch))
 story.append(P("Fig. 1. Sensor_162 distribution by source quality label.", caption_style))
@@ -442,8 +520,6 @@ story.append(P(
 story.append(Image(str(ROOT / "outputs" / "static" / "static_02_correlation_heatmap.png"), width=3.35 * inch, height=3.05 * inch))
 story.append(P("Fig. 2. Pearson correlation heatmap for the selected sensors.", caption_style))
 
-story.append(PageBreak())
-story.append(heading("VI. Visualizations and Engineering Discussion (Continued)"))
 story.append(Image(str(ROOT / "outputs" / "static" / "static_03_sensor163_histogram.png"), width=3.35 * inch, height=1.95 * inch))
 story.append(P("Fig. 3. Sensor_163 distribution by source quality label.", caption_style))
 
@@ -457,6 +533,11 @@ story.append(P(
     "Animation 2 progresses through the Pass and Fail group representations. "
     "It uses quality group, not elapsed time, as the frame label. "
     "Both HTML exports include Play/Pause controls and are protected when served inside the Flask application."
+))
+story.append(P(
+    "The first animation uses the source test timestamp as its frame sequence and should be interpreted as a visual progression through recorded observations, not as evidence that one measurement caused another. "
+    "The second uses quality group as a categorical frame label and is not presented as a time series. "
+    "Both views are intended to make change and group composition easier to inspect; they do not add measurements or alter the static calculations."
 ))
 story.append(subsection("D. Technical Discussion"))
 story.append(P(
@@ -475,14 +556,18 @@ story.append(P(
     "unequal group sizes, and no independent validation of quality labels. "
     "The analysis should not be used to infer fault diagnosis or manufacturing optimization."
 ))
+story.append(P(
+    "The study also examines only two of the dataset’s 590 sensor channels, and the source does not identify a machine, production line, or independently verified event for each observation in the selected subset. "
+    "The selected period is not evidence that the same distribution holds in other months or operating conditions. "
+    "A univariate IQR rule cannot distinguish sensor error, legitimate process variation, or a physical fault; the labels likewise cannot validate individual flags without an independent engineering record."
+))
 
 # VII. Conclusion
-story.append(PageBreak())
 story.append(heading("VII. Conclusion"))
 story.append(P(
     "This project implemented a traceable SECOM process-analytics application satisfying the IND-04 scope. "
-    "The pipeline loaded 1,567 raw records, retained 618 records for the documented period, median-imputed two missing sensor values, "
-    "and removed zero duplicate observations."
+    f"The pipeline loaded {DATA['original_rows']:,} raw records, retained {DATA['retained_before_cleaning']} records for the documented period, median-imputed two missing sensor values, "
+    f"and removed {DATA['cleaning']['duplicates_removed']} duplicate observations."
 ))
 story.append(P(
     f"Within the final subset, Sensor_162 had mean {s162['mean']:.2f}, median {s162['median']:.2f}, sample standard deviation {s162['std_sample']:.2f}, "
@@ -501,6 +586,105 @@ story.append(P(
     "Statistical IQR flags should remain labeled as unusual observations until supported by process-ground-truth evidence."
 ))
 
+story.append(heading("Appendix A. Reproducibility and Result Audit"))
+story.append(P(
+    "The analysis begins with the UCI SECOM sensor file, label file, and timestamp information, retaining the source attribution and CC BY 4.0 license. "
+    "The period rule is inclusive at both endpoints: 2008-07-19 11:55:00 through 2008-08-31 23:59:59. "
+    "The rule is applied to source timestamps and is not based on sensor values or quality labels. "
+    "It retains 618 of 1,567 source records and excludes 949 records outside the period. "
+    "This provides a reproducible temporal subset while leaving the raw files unchanged."
+))
+story.append(P(
+    "After filtering, the pipeline converts Sensor_162, Sensor_163, and the quality field to numeric representations and records conversion failures. "
+    "The observed conversion-failure count is zero for all three fields. "
+    "One missing cell occurs in each selected sensor column; these two cells are replaced by their respective filtered-column medians. "
+    "No duplicate row or invalid infinite selected-sensor value is removed. "
+    "Consequently, the cleaned table has the same 618 rows as the filtered table, and the source labels remain 553 Pass and 65 Fail."
+))
+story.append(P(
+    "For an independent calculation check, the sample variance and standard deviation use n−1 in the denominator, matching NumPy’s ddof=1 setting. "
+    "The reported skewness is Pandas Series.skew, and the quartile limits use the pipeline’s NumPy percentile calculation. "
+    "The overall IQR values below are calculated separately for each complete selected-sensor column. "
+    "For group summaries, the same IQR rule is recomputed within Pass and within Fail; these group-specific counts are intended for within-group description and are not additive to the overall count."
+))
+
+iqr_table = [
+    [P("Variable", table_header_style), P("Q1", table_header_style), P("Q3", table_header_style),
+     P("IQR", table_header_style), P("Lower", table_header_style), P("Upper", table_header_style),
+     P("Flags", table_header_style), P("Rate", table_header_style)],
+    [P("Sensor_162", table_style), P(f"{s162['outliers']['q1']:.2f}", table_style),
+     P(f"{s162['outliers']['q3']:.2f}", table_style), P(f"{s162['outliers']['iqr']:.2f}", table_style),
+     P(f"{s162['outliers']['lower']:.2f}", table_style), P(f"{s162['outliers']['upper']:.2f}", table_style),
+     P(str(s162["outliers"]["flagged_count"]), table_style), P(f"{s162['outliers']['flagged_percentage']:.2f}%", table_style)],
+    [P("Sensor_163", table_style), P(f"{s163['outliers']['q1']:.2f}", table_style),
+     P(f"{s163['outliers']['q3']:.2f}", table_style), P(f"{s163['outliers']['iqr']:.2f}", table_style),
+     P(f"{s163['outliers']['lower']:.2f}", table_style), P(f"{s163['outliers']['upper']:.2f}", table_style),
+     P(str(s163["outliers"]["flagged_count"]), table_style), P(f"{s163['outliers']['flagged_percentage']:.2f}%", table_style)],
+]
+iqr_summary = Table(iqr_table, colWidths=[0.65 * inch, 0.37 * inch, 0.37 * inch, 0.40 * inch,
+                                          0.50 * inch, 0.50 * inch, 0.30 * inch, 0.37 * inch])
+iqr_summary.setStyle(TableStyle([
+    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE7EC")),
+    ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#7B8794")),
+    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ("LEFTPADDING", (0, 0), (-1, -1), 1),
+    ("RIGHTPADDING", (0, 0), (-1, -1), 1),
+    ("TOPPADDING", (0, 0), (-1, -1), 2),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+]))
+story.append(P("TABLE IV. Full-subset IQR thresholds and flagged proportions.", caption_style))
+story.append(iqr_summary)
+
+story.append(P(
+    "The percentages in Table IV use 618 as the denominator for each variable. "
+    "They are rounded to two decimal places; the underlying calculations retain the full-precision counts and values in the exported JSON. "
+    "Because both lower limits are negative, the numeric lower thresholds are still reported as part of the symmetric IQR rule rather than being replaced with zero. "
+    "The limits are distribution-based cutoffs and are not physical operating specifications."
+))
+story.append(P(
+    "The reproducible outputs comprise the cleaned CSV, a JSON result and cleaning summary, three static PNG figures, and two Plotly HTML animations. "
+    "The static figures support visual inspection of the same selected variables and labels described in the text. "
+    "In the Flask application, research pages and output routes are protected by authentication; the analysis pipeline itself is separate from route handlers and can regenerate the exported results."
+))
+story.append(P(
+    f"The measured {DATA['elapsed_seconds']:.3f}-second runtime is specific to the local environment and the operation timed by the pipeline. "
+    "It does not establish a performance guarantee for larger SECOM extracts, concurrent users, or a production deployment. "
+    "The appropriate next validation step is to obtain sensor definitions, units, and process limits, then compare any flagged observations with independent maintenance or quality records. "
+    "Until that evidence exists, these calculations support transparent statistical review only."
+))
+story.append(heading("Appendix B. Engineering Validation Plan"))
+story.append(P(
+    "Before using any flag for operational action, the first requirement is a sensor data dictionary. "
+    "It should map Sensor_162 and Sensor_163 to their measurement points, engineering units, expected ranges, calibration status, and direction of normal change. "
+    "Process context should identify the manufacturing step, equipment or line, and any batch or product family represented by each row. "
+    "Without that metadata, a numerical value cannot be compared with an engineering limit, and a shift in the observed distribution cannot be assigned to a particular operating condition."
+))
+story.append(P(
+    "The second requirement is independent label and timestamp verification. "
+    "The source Pass/Fail field should be reconciled with an approved quality record, and any flagged record should be traceable to its original observation. "
+    "Reviewers should confirm that sensor values, timestamps, and labels remain aligned after loading and period filtering. "
+    "Missing values should be examined for patterns by time, group, and sensor before choosing imputation; if a row is imputed, its original missing status should remain available in the audit trail."
+))
+story.append(P(
+    "A third step is to compare candidate flags with documented process events. "
+    "Engineers should review measurement logs, maintenance records, and accepted quality outcomes for the same observation window. "
+    "A flag supported by an independent event may justify a focused investigation, while a flag without corroboration remains a statistical observation. "
+    "This validation should distinguish isolated extremes from persistent shifts, repeated patterns, and legitimate changes in product or operating conditions."
+))
+story.append(P(
+    "Subsequent analysis can test sensitivity to alternative thresholds and compare the univariate IQR rule with methods suited to temporal dependence or multiple sensor variables. "
+    "Any control limits should be estimated from a documented stable baseline and approved process context rather than copied from exploratory sample quartiles. "
+    "Group comparisons should report uncertainty and account for unequal sample sizes before claims are made about systematic Pass/Fail differences. "
+    "Because both selected distributions are skewed, future work may also compare rank-based associations with Pearson correlation; no such alternative result is asserted here."
+))
+story.append(P(
+    "Finally, a deployed monitoring workflow should preserve the dataset version, filter endpoints, cleaning decisions, software version, calculated thresholds, and reviewer disposition for each alert. "
+    "The current Flask application demonstrates protected access to reproducible outputs, but it is not an alerting or production-control system. "
+    "Operational use would require access control, validated data refresh procedures, review responsibilities, and acceptance testing against known process events. "
+    "These safeguards prevent exploratory flags from being presented as automated diagnoses."
+))
+
+story.append(PageBreak())
 story.append(heading("References"))
 references = [
     "[1] M. McCann and A. Johnston, “SECOM,” UCI Machine Learning Repository, 2008. doi:10.24432/C54305.",
@@ -515,7 +699,9 @@ references = [
     "[10] Pallets Projects, “Flask-SQLAlchemy Documentation,” 2026.",
     "[11] Flask-Login contributors, “Flask-Login Documentation,” 2026.",
 ]
-for reference in references:
+for index, reference in enumerate(references):
+    if index == 6:
+        story.append(FrameBreak())
     story.append(P(reference, ParagraphStyle(
         "reference",
         parent=body,
