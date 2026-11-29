@@ -6,3 +6,7 @@ instance/*.db
 *.zip
 .pytest_cache/
 *.log
+/SANTARIN_TUPM-26-1865_IEEE_Paper.pdf
+/docs/generate_ieee_pdf.py
+/docs/generate_paper.py
+/docs/SANTARIN_TUPM-26-1865_IEEE_Paper.docx
